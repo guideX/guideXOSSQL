@@ -289,6 +289,8 @@ def main() -> int:
     table_by_id = {table["id"]: table for table in tables}
     summaries = []
     boolean_groups: dict[str, list[list[int]]] = {}
+    text_groups: dict[str, list[list[int]]] = {}
+    text_value_lengths: dict[str, int] = {}
     for index in indexes:
         table = table_by_id[index["table_id"]]
         columns = {column["ordinal"]: column for column in table["columns"]}
@@ -301,6 +303,15 @@ def main() -> int:
             groups.setdefault(decoded, []).append(list(locator))
         if key_type == 1:
             boolean_groups = groups
+        if key_type == 5:
+            text_groups = groups
+            text_value_lengths = {
+                key: 0 if key == "NULL" else len(bytes.fromhex(key))
+                for key in groups
+            }
+            expected_text_groups = {"NULL": 8, "610062": 24, "6f74686572": 48}
+            if {key: len(rows) for key, rows in groups.items()} != expected_text_groups:
+                raise ValueError("persisted KText binary groups or payload lengths changed")
         summaries.append({
             "id": index["id"],
             "name": index["name"],
@@ -341,6 +352,12 @@ def main() -> int:
             "NULL": boolean_groups.get("NULL", []),
             "false": boolean_groups.get("false", []),
             "true": boolean_groups.get("true", []),
+        },
+        "text_binary_value_lengths": text_value_lengths,
+        "text_expected_locators": {
+            "NULL": text_groups.get("NULL", []),
+            "610062": text_groups.get("610062", []),
+            "6f74686572": text_groups.get("6f74686572", []),
         },
     }, indent=2))
     return 0

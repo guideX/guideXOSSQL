@@ -7,6 +7,7 @@
 #include "gx_index_internal_node.h"
 #include "gx_index_lookup.h"
 #include "gx_page_codec.h"
+#include "gx_index_text_key.h"
 
 // The Server adds this diagnostic-gated bridge probe alongside its VFS. Keep
 // the native adapter source-compatible with the older hosted bridge used by
@@ -48,7 +49,11 @@ const IndexIdentity kIndexes[] = {
     {GX_NATIVE_SQL_INDEX_ROWS_KBOOL, 124, 3, GX_NATIVE_SQL_KEY_BOOLEAN,
      {GX_NATIVE_SQL_INDEX_ROWS_KBOOL, "IX_Rows_KBool", GX_NATIVE_SQL_KEY_BOOLEAN,
       GX_NATIVE_SQL_INDEX_CAP_POINT,
-      GX_NATIVE_SQL_COMPARE_BOOLEAN_ASCENDING_NULLS_FIRST, kMaxResults}}
+      GX_NATIVE_SQL_COMPARE_BOOLEAN_ASCENDING_NULLS_FIRST, kMaxResults}},
+    {GX_NATIVE_SQL_INDEX_ROWS_KTEXT, 375, 4, GX_NATIVE_SQL_KEY_TEXT,
+     {GX_NATIVE_SQL_INDEX_ROWS_KTEXT, "IX_Rows_KText", GX_NATIVE_SQL_KEY_TEXT,
+      GX_NATIVE_SQL_INDEX_CAP_POINT,
+      GX_NATIVE_SQL_COMPARE_TEXT_BYTES_ASCENDING_NULLS_FIRST, kMaxResults}}
 };
 const size_t kIndexCount = sizeof(kIndexes) / sizeof(kIndexes[0]);
 
@@ -98,13 +103,20 @@ bool validEncodedKey(const uint8_t* bytes, size_t length, uint32_t keyType) {
         return gxDecodeIndexBooleanKey(bytes, length, &value, &isNull) ==
             GxStatus::Ok;
     }
+    if (keyType == GX_NATIVE_SQL_KEY_TEXT) {
+        GxTextByteView value = {};
+        bool isNull = false;
+        return gxDecodeIndexTextKey(bytes, length, &value, &isNull) ==
+            GxStatus::Ok;
+    }
     return false;
 }
 
 bool validKeySpan(const uint8_t* bytes, size_t length, uint32_t keyType) {
     const size_t maxLength = keyType == GX_NATIVE_SQL_KEY_INT64 ? 9u :
         keyType == GX_NATIVE_SQL_KEY_INT32 ? 5u :
-        keyType == GX_NATIVE_SQL_KEY_BOOLEAN ? 2u : 0u;
+        keyType == GX_NATIVE_SQL_KEY_BOOLEAN ? 2u :
+        keyType == GX_NATIVE_SQL_KEY_TEXT ? 8u : 0u;
     return bytes != 0 && length != 0 && length <= maxLength &&
         validEncodedKey(bytes, length, keyType);
 }
@@ -138,7 +150,8 @@ bool validRequest(const GxNativeSqlReadRequest& request,
             request.lowerInclusive || request.hasUpper || request.upperKeyBytes ||
             request.upperKeyLength || request.upperInclusive ||
             (request.index != GX_NATIVE_SQL_INDEX_ROWS_K64 &&
-             request.index != GX_NATIVE_SQL_INDEX_ROWS_KBOOL)) {
+             request.index != GX_NATIVE_SQL_INDEX_ROWS_KBOOL &&
+             request.index != GX_NATIVE_SQL_INDEX_ROWS_KTEXT)) {
             *failure = GX_NATIVE_SQL_READ_INVALID_REQUEST;
             return false;
         }
