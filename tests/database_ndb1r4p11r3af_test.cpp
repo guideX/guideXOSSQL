@@ -940,9 +940,12 @@ bool parseManifestText(const std::string& text, std::map<std::string, std::strin
     if (text.empty() || text.size() > 1024 * 1024) return false;
     std::istringstream input(text);
     std::string line;
-    if (!std::getline(input, line) || line != "GUIDEXOS_SQL_FIXTURE_MANIFEST_V1") return false;
+    if (!std::getline(input, line)) return false;
+    if (!line.empty() && line[line.size() - 1] == '\r') line.erase(line.size() - 1);
+    if (line != "GUIDEXOS_SQL_FIXTURE_MANIFEST_V1") return false;
     size_t lineCount = 1;
     while (std::getline(input, line)) {
+        if (!line.empty() && line[line.size() - 1] == '\r') line.erase(line.size() - 1);
         if (++lineCount > 4096 || line.empty() || line.find('\r') != std::string::npos) return false;
         const size_t separator = line.find('=');
         if (separator == std::string::npos || separator == 0 || separator + 1 == line.size()) return false;

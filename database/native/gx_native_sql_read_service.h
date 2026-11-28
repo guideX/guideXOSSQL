@@ -18,6 +18,7 @@ enum GxNativeSqlReadIndex {
     GX_NATIVE_SQL_INDEX_ROWS_K32 = 2,
     GX_NATIVE_SQL_INDEX_ROWS_KBOOL = 3,
     GX_NATIVE_SQL_INDEX_ROWS_KTEXT = 4,
+    GX_NATIVE_SQL_INDEX_ROWS_EDGE64 = 5,
     GX_NATIVE_SQL_INDEX_ROWS_EDGE32 = 6
 };
 
@@ -51,7 +52,8 @@ enum GxNativeSqlIndexCapability {
 enum GxNativeSqlIndexComparison {
     GX_NATIVE_SQL_COMPARE_SIGNED_ASCENDING_NULLS_FIRST = 1u,
     GX_NATIVE_SQL_COMPARE_BOOLEAN_ASCENDING_NULLS_FIRST = 2u,
-    GX_NATIVE_SQL_COMPARE_TEXT_BYTES_ASCENDING_NULLS_FIRST = 3u
+    GX_NATIVE_SQL_COMPARE_TEXT_BYTES_ASCENDING_NULLS_FIRST = 3u,
+    GX_NATIVE_SQL_COMPARE_SIGNED_ASCENDING_NO_NULLS = 4u
 };
 
 struct GxNativeSqlIndexCatalogEntry {
@@ -76,7 +78,7 @@ struct GxNativeSqlReadRequest {
 
     // Point lookup uses keyBytes/keyLength. Range scan uses the lower/upper
     // encoded key spans and endpoint flags. Encodings are the existing tagged
-    // Int64 (K64), Int32 (K32/Edge32), Boolean (KBool), or explicitly
+    // Int64 (K64/Edge64), Int32 (K32/Edge32), Boolean (KBool), or explicitly
     // length-delimited Text (KText) logical-key formats.
     const uint8_t* keyBytes;
     size_t keyLength;
