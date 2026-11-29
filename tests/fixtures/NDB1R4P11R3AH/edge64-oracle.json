@@ -1,0 +1,1029 @@
+{
+  "provenance": {
+    "fixture": "tests/fixtures/NDB1R4P11R3AH/multilevel.gxdb",
+    "fixture_sha256": "cf100504a5cbe5eaeebaa483d3b9265e3042860cb8363e383819f5d1e88d3c57",
+    "fixture_manifest": "tests/fixtures/NDB1R4P11R3AH/fixture.manifest",
+    "fixture_manifest_sha256": "43687cbd0087e3ff8747605a1f3510dd4ee3eff780fe8a7e1ef5b45e7f90a8d3",
+    "raw_page_verifier": "tests/verify_r3ah_persisted_index.py",
+    "raw_page_verifier_sha256": "fb749d44a86763267132d4a0aa982c45f44c4fe9144496f9abe09442f20f7749",
+    "oracle_verifier": "tests/verify_r3bk_edge64_oracle.py",
+    "oracle_verifier_sha256": "c9eb547cd5f3b91653dc5e75df437d9a896a3c7d3301eb4a6539bc28a0139e88"
+  },
+  "database": {
+    "identity": "32b46622-aa73-493d-a26d-e826de2bb790",
+    "format_major": 1,
+    "format_minor": 0,
+    "creation_time_unix_nanos": 1793556264120817800,
+    "bytes": 250880,
+    "page_size": 512,
+    "page_count": 490,
+    "catalog_root_page": 1,
+    "catalog_version": 3,
+    "catalog_continuation_pages": [
+      2
+    ]
+  },
+  "index": {
+    "identity": 5,
+    "name": "IX_Rows_Edge64",
+    "table": "Rows",
+    "column": "Edge64",
+    "key_type": "signed Int64",
+    "nullable": false,
+    "null_ordering": "not applicable; persisted column is NOT NULL",
+    "root_page": 218,
+    "owner_index_id": 5,
+    "root_page_type": "internal",
+    "recorded_entries": 80
+  },
+  "tree": {
+    "internal_page_count": 42,
+    "leaf_page_count": 68,
+    "maximum_descent_edges": 3,
+    "distinct_key_count": 80,
+    "minimum_key": "-9223372036854775808",
+    "maximum_key": "9223372036854775807",
+    "contains_zero": true,
+    "negative_to_nonnegative": {
+      "negative_key": "-1",
+      "nonnegative_key": "0"
+    },
+    "internal_separator_keys": [
+      "-39",
+      "-38",
+      "-37",
+      "-36",
+      "-35",
+      "-34",
+      "-33",
+      "-32",
+      "-31",
+      "-30",
+      "-29",
+      "-28",
+      "-27",
+      "-26",
+      "-25",
+      "-24",
+      "-23",
+      "-22",
+      "-21",
+      "-20",
+      "-19",
+      "-18",
+      "-17",
+      "-16",
+      "-15",
+      "-14",
+      "-13",
+      "-12",
+      "-11",
+      "-10",
+      "-9",
+      "-8",
+      "-7",
+      "-6",
+      "-5",
+      "-4",
+      "-3",
+      "-2",
+      "-1",
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "27"
+    ],
+    "leaf_ranges": [
+      {
+        "page_id": 8,
+        "entry_count": 1,
+        "first_key": "-9223372036854775808",
+        "last_key": "-9223372036854775808"
+      },
+      {
+        "page_id": 11,
+        "entry_count": 1,
+        "first_key": "-39",
+        "last_key": "-39"
+      },
+      {
+        "page_id": 15,
+        "entry_count": 1,
+        "first_key": "-38",
+        "last_key": "-38"
+      },
+      {
+        "page_id": 19,
+        "entry_count": 1,
+        "first_key": "-37",
+        "last_key": "-37"
+      },
+      {
+        "page_id": 27,
+        "entry_count": 1,
+        "first_key": "-36",
+        "last_key": "-36"
+      },
+      {
+        "page_id": 34,
+        "entry_count": 1,
+        "first_key": "-35",
+        "last_key": "-35"
+      },
+      {
+        "page_id": 40,
+        "entry_count": 1,
+        "first_key": "-34",
+        "last_key": "-34"
+      },
+      {
+        "page_id": 46,
+        "entry_count": 1,
+        "first_key": "-33",
+        "last_key": "-33"
+      },
+      {
+        "page_id": 51,
+        "entry_count": 1,
+        "first_key": "-32",
+        "last_key": "-32"
+      },
+      {
+        "page_id": 56,
+        "entry_count": 1,
+        "first_key": "-31",
+        "last_key": "-31"
+      },
+      {
+        "page_id": 61,
+        "entry_count": 1,
+        "first_key": "-30",
+        "last_key": "-30"
+      },
+      {
+        "page_id": 67,
+        "entry_count": 1,
+        "first_key": "-29",
+        "last_key": "-29"
+      },
+      {
+        "page_id": 77,
+        "entry_count": 1,
+        "first_key": "-28",
+        "last_key": "-28"
+      },
+      {
+        "page_id": 82,
+        "entry_count": 1,
+        "first_key": "-27",
+        "last_key": "-27"
+      },
+      {
+        "page_id": 88,
+        "entry_count": 1,
+        "first_key": "-26",
+        "last_key": "-26"
+      },
+      {
+        "page_id": 96,
+        "entry_count": 1,
+        "first_key": "-25",
+        "last_key": "-25"
+      },
+      {
+        "page_id": 101,
+        "entry_count": 1,
+        "first_key": "-24",
+        "last_key": "-24"
+      },
+      {
+        "page_id": 111,
+        "entry_count": 1,
+        "first_key": "-23",
+        "last_key": "-23"
+      },
+      {
+        "page_id": 116,
+        "entry_count": 1,
+        "first_key": "-22",
+        "last_key": "-22"
+      },
+      {
+        "page_id": 127,
+        "entry_count": 1,
+        "first_key": "-21",
+        "last_key": "-21"
+      },
+      {
+        "page_id": 134,
+        "entry_count": 1,
+        "first_key": "-20",
+        "last_key": "-20"
+      },
+      {
+        "page_id": 142,
+        "entry_count": 1,
+        "first_key": "-19",
+        "last_key": "-19"
+      },
+      {
+        "page_id": 152,
+        "entry_count": 1,
+        "first_key": "-18",
+        "last_key": "-18"
+      },
+      {
+        "page_id": 158,
+        "entry_count": 1,
+        "first_key": "-17",
+        "last_key": "-17"
+      },
+      {
+        "page_id": 164,
+        "entry_count": 1,
+        "first_key": "-16",
+        "last_key": "-16"
+      },
+      {
+        "page_id": 174,
+        "entry_count": 1,
+        "first_key": "-15",
+        "last_key": "-15"
+      },
+      {
+        "page_id": 182,
+        "entry_count": 1,
+        "first_key": "-14",
+        "last_key": "-14"
+      },
+      {
+        "page_id": 187,
+        "entry_count": 1,
+        "first_key": "-13",
+        "last_key": "-13"
+      },
+      {
+        "page_id": 196,
+        "entry_count": 1,
+        "first_key": "-12",
+        "last_key": "-12"
+      },
+      {
+        "page_id": 201,
+        "entry_count": 1,
+        "first_key": "-11",
+        "last_key": "-11"
+      },
+      {
+        "page_id": 207,
+        "entry_count": 1,
+        "first_key": "-10",
+        "last_key": "-10"
+      },
+      {
+        "page_id": 215,
+        "entry_count": 1,
+        "first_key": "-9",
+        "last_key": "-9"
+      },
+      {
+        "page_id": 224,
+        "entry_count": 1,
+        "first_key": "-8",
+        "last_key": "-8"
+      },
+      {
+        "page_id": 228,
+        "entry_count": 1,
+        "first_key": "-7",
+        "last_key": "-7"
+      },
+      {
+        "page_id": 238,
+        "entry_count": 1,
+        "first_key": "-6",
+        "last_key": "-6"
+      },
+      {
+        "page_id": 246,
+        "entry_count": 1,
+        "first_key": "-5",
+        "last_key": "-5"
+      },
+      {
+        "page_id": 255,
+        "entry_count": 1,
+        "first_key": "-4",
+        "last_key": "-4"
+      },
+      {
+        "page_id": 262,
+        "entry_count": 1,
+        "first_key": "-3",
+        "last_key": "-3"
+      },
+      {
+        "page_id": 271,
+        "entry_count": 1,
+        "first_key": "-2",
+        "last_key": "-2"
+      },
+      {
+        "page_id": 276,
+        "entry_count": 1,
+        "first_key": "-1",
+        "last_key": "-1"
+      },
+      {
+        "page_id": 283,
+        "entry_count": 1,
+        "first_key": "0",
+        "last_key": "0"
+      },
+      {
+        "page_id": 291,
+        "entry_count": 1,
+        "first_key": "1",
+        "last_key": "1"
+      },
+      {
+        "page_id": 298,
+        "entry_count": 1,
+        "first_key": "2",
+        "last_key": "2"
+      },
+      {
+        "page_id": 304,
+        "entry_count": 1,
+        "first_key": "3",
+        "last_key": "3"
+      },
+      {
+        "page_id": 311,
+        "entry_count": 1,
+        "first_key": "4",
+        "last_key": "4"
+      },
+      {
+        "page_id": 317,
+        "entry_count": 1,
+        "first_key": "5",
+        "last_key": "5"
+      },
+      {
+        "page_id": 326,
+        "entry_count": 1,
+        "first_key": "6",
+        "last_key": "6"
+      },
+      {
+        "page_id": 335,
+        "entry_count": 1,
+        "first_key": "7",
+        "last_key": "7"
+      },
+      {
+        "page_id": 341,
+        "entry_count": 1,
+        "first_key": "8",
+        "last_key": "8"
+      },
+      {
+        "page_id": 349,
+        "entry_count": 1,
+        "first_key": "9",
+        "last_key": "9"
+      },
+      {
+        "page_id": 357,
+        "entry_count": 1,
+        "first_key": "10",
+        "last_key": "10"
+      },
+      {
+        "page_id": 366,
+        "entry_count": 1,
+        "first_key": "11",
+        "last_key": "11"
+      },
+      {
+        "page_id": 376,
+        "entry_count": 1,
+        "first_key": "12",
+        "last_key": "12"
+      },
+      {
+        "page_id": 381,
+        "entry_count": 1,
+        "first_key": "13",
+        "last_key": "13"
+      },
+      {
+        "page_id": 389,
+        "entry_count": 1,
+        "first_key": "14",
+        "last_key": "14"
+      },
+      {
+        "page_id": 397,
+        "entry_count": 1,
+        "first_key": "15",
+        "last_key": "15"
+      },
+      {
+        "page_id": 406,
+        "entry_count": 1,
+        "first_key": "16",
+        "last_key": "16"
+      },
+      {
+        "page_id": 411,
+        "entry_count": 1,
+        "first_key": "17",
+        "last_key": "17"
+      },
+      {
+        "page_id": 419,
+        "entry_count": 1,
+        "first_key": "18",
+        "last_key": "18"
+      },
+      {
+        "page_id": 426,
+        "entry_count": 1,
+        "first_key": "19",
+        "last_key": "19"
+      },
+      {
+        "page_id": 435,
+        "entry_count": 1,
+        "first_key": "20",
+        "last_key": "20"
+      },
+      {
+        "page_id": 442,
+        "entry_count": 1,
+        "first_key": "21",
+        "last_key": "21"
+      },
+      {
+        "page_id": 449,
+        "entry_count": 1,
+        "first_key": "22",
+        "last_key": "22"
+      },
+      {
+        "page_id": 454,
+        "entry_count": 1,
+        "first_key": "23",
+        "last_key": "23"
+      },
+      {
+        "page_id": 466,
+        "entry_count": 1,
+        "first_key": "24",
+        "last_key": "24"
+      },
+      {
+        "page_id": 471,
+        "entry_count": 1,
+        "first_key": "25",
+        "last_key": "25"
+      },
+      {
+        "page_id": 476,
+        "entry_count": 1,
+        "first_key": "26",
+        "last_key": "26"
+      },
+      {
+        "page_id": 486,
+        "entry_count": 13,
+        "first_key": "27",
+        "last_key": "9223372036854775807"
+      }
+    ],
+    "actual_gaps": [
+      {
+        "left_key": "-9223372036854775808",
+        "right_key": "-39",
+        "first_absent_key": "-9223372036854775807"
+      },
+      {
+        "left_key": "38",
+        "right_key": "9223372036854775807",
+        "first_absent_key": "39"
+      }
+    ],
+    "absent_values_adjacent_to_endpoints": [
+      "-9223372036854775807",
+      "9223372036854775806"
+    ]
+  },
+  "entries": [
+    {
+      "key": "-9223372036854775808",
+      "page_id": 3,
+      "slot": 0,
+      "leaf_page": 8
+    },
+    {
+      "key": "-39",
+      "page_id": 3,
+      "slot": 1,
+      "leaf_page": 11
+    },
+    {
+      "key": "-38",
+      "page_id": 3,
+      "slot": 2,
+      "leaf_page": 15
+    },
+    {
+      "key": "-37",
+      "page_id": 3,
+      "slot": 3,
+      "leaf_page": 19
+    },
+    {
+      "key": "-36",
+      "page_id": 3,
+      "slot": 4,
+      "leaf_page": 27
+    },
+    {
+      "key": "-35",
+      "page_id": 3,
+      "slot": 5,
+      "leaf_page": 34
+    },
+    {
+      "key": "-34",
+      "page_id": 3,
+      "slot": 6,
+      "leaf_page": 40
+    },
+    {
+      "key": "-33",
+      "page_id": 3,
+      "slot": 7,
+      "leaf_page": 46
+    },
+    {
+      "key": "-32",
+      "page_id": 10,
+      "slot": 0,
+      "leaf_page": 51
+    },
+    {
+      "key": "-31",
+      "page_id": 10,
+      "slot": 1,
+      "leaf_page": 56
+    },
+    {
+      "key": "-30",
+      "page_id": 10,
+      "slot": 2,
+      "leaf_page": 61
+    },
+    {
+      "key": "-29",
+      "page_id": 10,
+      "slot": 3,
+      "leaf_page": 67
+    },
+    {
+      "key": "-28",
+      "page_id": 10,
+      "slot": 4,
+      "leaf_page": 77
+    },
+    {
+      "key": "-27",
+      "page_id": 10,
+      "slot": 5,
+      "leaf_page": 82
+    },
+    {
+      "key": "-26",
+      "page_id": 10,
+      "slot": 6,
+      "leaf_page": 88
+    },
+    {
+      "key": "-25",
+      "page_id": 10,
+      "slot": 7,
+      "leaf_page": 96
+    },
+    {
+      "key": "-24",
+      "page_id": 22,
+      "slot": 0,
+      "leaf_page": 101
+    },
+    {
+      "key": "-23",
+      "page_id": 22,
+      "slot": 1,
+      "leaf_page": 111
+    },
+    {
+      "key": "-22",
+      "page_id": 22,
+      "slot": 2,
+      "leaf_page": 116
+    },
+    {
+      "key": "-21",
+      "page_id": 22,
+      "slot": 3,
+      "leaf_page": 127
+    },
+    {
+      "key": "-20",
+      "page_id": 22,
+      "slot": 4,
+      "leaf_page": 134
+    },
+    {
+      "key": "-19",
+      "page_id": 22,
+      "slot": 5,
+      "leaf_page": 142
+    },
+    {
+      "key": "-18",
+      "page_id": 22,
+      "slot": 6,
+      "leaf_page": 152
+    },
+    {
+      "key": "-17",
+      "page_id": 22,
+      "slot": 7,
+      "leaf_page": 158
+    },
+    {
+      "key": "-16",
+      "page_id": 71,
+      "slot": 0,
+      "leaf_page": 164
+    },
+    {
+      "key": "-15",
+      "page_id": 71,
+      "slot": 1,
+      "leaf_page": 174
+    },
+    {
+      "key": "-14",
+      "page_id": 71,
+      "slot": 2,
+      "leaf_page": 182
+    },
+    {
+      "key": "-13",
+      "page_id": 71,
+      "slot": 3,
+      "leaf_page": 187
+    },
+    {
+      "key": "-12",
+      "page_id": 71,
+      "slot": 4,
+      "leaf_page": 196
+    },
+    {
+      "key": "-11",
+      "page_id": 71,
+      "slot": 5,
+      "leaf_page": 201
+    },
+    {
+      "key": "-10",
+      "page_id": 71,
+      "slot": 6,
+      "leaf_page": 207
+    },
+    {
+      "key": "-9",
+      "page_id": 71,
+      "slot": 7,
+      "leaf_page": 215
+    },
+    {
+      "key": "-8",
+      "page_id": 130,
+      "slot": 0,
+      "leaf_page": 224
+    },
+    {
+      "key": "-7",
+      "page_id": 130,
+      "slot": 1,
+      "leaf_page": 228
+    },
+    {
+      "key": "-6",
+      "page_id": 130,
+      "slot": 2,
+      "leaf_page": 238
+    },
+    {
+      "key": "-5",
+      "page_id": 130,
+      "slot": 3,
+      "leaf_page": 246
+    },
+    {
+      "key": "-4",
+      "page_id": 130,
+      "slot": 4,
+      "leaf_page": 255
+    },
+    {
+      "key": "-3",
+      "page_id": 130,
+      "slot": 5,
+      "leaf_page": 262
+    },
+    {
+      "key": "-2",
+      "page_id": 130,
+      "slot": 6,
+      "leaf_page": 271
+    },
+    {
+      "key": "-1",
+      "page_id": 130,
+      "slot": 7,
+      "leaf_page": 276
+    },
+    {
+      "key": "0",
+      "page_id": 190,
+      "slot": 0,
+      "leaf_page": 283
+    },
+    {
+      "key": "1",
+      "page_id": 190,
+      "slot": 1,
+      "leaf_page": 291
+    },
+    {
+      "key": "2",
+      "page_id": 190,
+      "slot": 2,
+      "leaf_page": 298
+    },
+    {
+      "key": "3",
+      "page_id": 190,
+      "slot": 3,
+      "leaf_page": 304
+    },
+    {
+      "key": "4",
+      "page_id": 190,
+      "slot": 4,
+      "leaf_page": 311
+    },
+    {
+      "key": "5",
+      "page_id": 190,
+      "slot": 5,
+      "leaf_page": 317
+    },
+    {
+      "key": "6",
+      "page_id": 190,
+      "slot": 6,
+      "leaf_page": 326
+    },
+    {
+      "key": "7",
+      "page_id": 190,
+      "slot": 7,
+      "leaf_page": 335
+    },
+    {
+      "key": "8",
+      "page_id": 250,
+      "slot": 0,
+      "leaf_page": 341
+    },
+    {
+      "key": "9",
+      "page_id": 250,
+      "slot": 1,
+      "leaf_page": 349
+    },
+    {
+      "key": "10",
+      "page_id": 250,
+      "slot": 2,
+      "leaf_page": 357
+    },
+    {
+      "key": "11",
+      "page_id": 250,
+      "slot": 3,
+      "leaf_page": 366
+    },
+    {
+      "key": "12",
+      "page_id": 250,
+      "slot": 4,
+      "leaf_page": 376
+    },
+    {
+      "key": "13",
+      "page_id": 250,
+      "slot": 5,
+      "leaf_page": 381
+    },
+    {
+      "key": "14",
+      "page_id": 250,
+      "slot": 6,
+      "leaf_page": 389
+    },
+    {
+      "key": "15",
+      "page_id": 250,
+      "slot": 7,
+      "leaf_page": 397
+    },
+    {
+      "key": "16",
+      "page_id": 308,
+      "slot": 0,
+      "leaf_page": 406
+    },
+    {
+      "key": "17",
+      "page_id": 308,
+      "slot": 1,
+      "leaf_page": 411
+    },
+    {
+      "key": "18",
+      "page_id": 308,
+      "slot": 2,
+      "leaf_page": 419
+    },
+    {
+      "key": "19",
+      "page_id": 308,
+      "slot": 3,
+      "leaf_page": 426
+    },
+    {
+      "key": "20",
+      "page_id": 308,
+      "slot": 4,
+      "leaf_page": 435
+    },
+    {
+      "key": "21",
+      "page_id": 308,
+      "slot": 5,
+      "leaf_page": 442
+    },
+    {
+      "key": "22",
+      "page_id": 308,
+      "slot": 6,
+      "leaf_page": 449
+    },
+    {
+      "key": "23",
+      "page_id": 360,
+      "slot": 0,
+      "leaf_page": 454
+    },
+    {
+      "key": "24",
+      "page_id": 360,
+      "slot": 1,
+      "leaf_page": 466
+    },
+    {
+      "key": "25",
+      "page_id": 360,
+      "slot": 2,
+      "leaf_page": 471
+    },
+    {
+      "key": "26",
+      "page_id": 360,
+      "slot": 3,
+      "leaf_page": 476
+    },
+    {
+      "key": "27",
+      "page_id": 360,
+      "slot": 4,
+      "leaf_page": 486
+    },
+    {
+      "key": "28",
+      "page_id": 360,
+      "slot": 5,
+      "leaf_page": 486
+    },
+    {
+      "key": "29",
+      "page_id": 360,
+      "slot": 6,
+      "leaf_page": 486
+    },
+    {
+      "key": "30",
+      "page_id": 360,
+      "slot": 7,
+      "leaf_page": 486
+    },
+    {
+      "key": "31",
+      "page_id": 422,
+      "slot": 0,
+      "leaf_page": 486
+    },
+    {
+      "key": "32",
+      "page_id": 422,
+      "slot": 1,
+      "leaf_page": 486
+    },
+    {
+      "key": "33",
+      "page_id": 422,
+      "slot": 2,
+      "leaf_page": 486
+    },
+    {
+      "key": "34",
+      "page_id": 422,
+      "slot": 3,
+      "leaf_page": 486
+    },
+    {
+      "key": "35",
+      "page_id": 422,
+      "slot": 4,
+      "leaf_page": 486
+    },
+    {
+      "key": "36",
+      "page_id": 422,
+      "slot": 5,
+      "leaf_page": 486
+    },
+    {
+      "key": "37",
+      "page_id": 422,
+      "slot": 6,
+      "leaf_page": 486
+    },
+    {
+      "key": "38",
+      "page_id": 422,
+      "slot": 7,
+      "leaf_page": 486
+    },
+    {
+      "key": "9223372036854775807",
+      "page_id": 479,
+      "slot": 0,
+      "leaf_page": 486
+    }
+  ]
+}
