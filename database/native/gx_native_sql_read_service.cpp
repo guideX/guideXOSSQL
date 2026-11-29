@@ -54,13 +54,17 @@ const IndexIdentity kIndexes[] = {
      {GX_NATIVE_SQL_INDEX_ROWS_KTEXT, "IX_Rows_KText", GX_NATIVE_SQL_KEY_TEXT,
       GX_NATIVE_SQL_INDEX_CAP_POINT,
       GX_NATIVE_SQL_COMPARE_TEXT_BYTES_ASCENDING_NULLS_FIRST, kMaxResults}},
+    {GX_NATIVE_SQL_INDEX_ROWS_EDGE64, 218, 5, GX_NATIVE_SQL_KEY_INT64,
+     {GX_NATIVE_SQL_INDEX_ROWS_EDGE64, "IX_Rows_Edge64", GX_NATIVE_SQL_KEY_INT64,
+      GX_NATIVE_SQL_INDEX_CAP_POINT,
+      GX_NATIVE_SQL_COMPARE_SIGNED_ASCENDING_NO_NULLS, kMaxResults}},
     {GX_NATIVE_SQL_INDEX_ROWS_EDGE32, 259, 6, GX_NATIVE_SQL_KEY_INT32,
      {GX_NATIVE_SQL_INDEX_ROWS_EDGE32, "IX_Rows_Edge32", GX_NATIVE_SQL_KEY_INT32,
       GX_NATIVE_SQL_INDEX_CAP_POINT,
       GX_NATIVE_SQL_COMPARE_SIGNED_ASCENDING_NULLS_FIRST, kMaxResults}}
 };
 const size_t kIndexCount = sizeof(kIndexes) / sizeof(kIndexes[0]);
-const size_t kSupportedIndexSlots[] = {0, 1, 2, 3, 4};
+const size_t kSupportedIndexSlots[] = {0, 1, 2, 3, 4, 5};
 const size_t kSupportedIndexCount =
     sizeof(kSupportedIndexSlots) / sizeof(kSupportedIndexSlots[0]);
 
@@ -152,7 +156,8 @@ bool validRequest(const GxNativeSqlReadRequest& request,
         return false;
     }
     if (request.operation == GX_NATIVE_SQL_READ_RANGE &&
-        request.index == GX_NATIVE_SQL_INDEX_ROWS_EDGE32) {
+        (request.index == GX_NATIVE_SQL_INDEX_ROWS_EDGE64 ||
+         request.index == GX_NATIVE_SQL_INDEX_ROWS_EDGE32)) {
         *failure = GX_NATIVE_SQL_READ_UNSUPPORTED_OPERATION;
         return false;
     }
@@ -165,6 +170,7 @@ bool validRequest(const GxNativeSqlReadRequest& request,
             (request.index != GX_NATIVE_SQL_INDEX_ROWS_K64 &&
              request.index != GX_NATIVE_SQL_INDEX_ROWS_KBOOL &&
              request.index != GX_NATIVE_SQL_INDEX_ROWS_KTEXT &&
+             request.index != GX_NATIVE_SQL_INDEX_ROWS_EDGE64 &&
              request.index != GX_NATIVE_SQL_INDEX_ROWS_EDGE32)) {
             *failure = GX_NATIVE_SQL_READ_INVALID_REQUEST;
             return false;
