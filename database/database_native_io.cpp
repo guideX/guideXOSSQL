@@ -60,7 +60,7 @@ DbResult invalidApi(const char* operation) {
 } // namespace
 
 NativeDatabaseFile::NativeDatabaseFile(const NativeDatabaseFileApi& api)
-    : _api(api), _handle(kInvalidNativeFileHandle), _readOnly(false) {}
+    : _api(api), _port(api) {}
 
 NativeDatabaseFile::~NativeDatabaseFile() {
     (void)close();
@@ -81,60 +81,34 @@ DbResult NativeDatabaseFile::open(const std::string& path, FileOpenMode mode,
     default:
         return DbResult::error(DbStatus::InvalidArgument, "unknown native file open mode");
     }
-    NativeFileHandle handle = kInvalidNativeFileHandle;
-    const int32_t status = _api.open(path.c_str(), static_cast<int32_t>(nativeMode),
-                                     truncateExisting ? 1 : 0, &handle);
-    DbResult result = bridgeError(status, "open");
-    if (!result.isOk()) return result;
-    if (handle == kInvalidNativeFileHandle) {
-        return DbResult::error(DbStatus::Internal,
-                               "open: native bridge returned an invalid successful handle");
-    }
-    _handle = handle;
-    _readOnly = mode == FileOpenMode::ReadOnly;
-    _path = path;
-    return DbResult::ok();
+    DbResult result = bridgeError(_port.open(path.c_str(), nativeMode, truncateExisting), "open");
+    if (result.isOk()) _path = path;
+    return result;
 }
 
 DbResult NativeDatabaseFile::close() {
-    if (_handle == kInvalidNativeFileHandle) return DbResult::ok();
-    if (!_api.close) {
-        _handle = kInvalidNativeFileHandle;
-        _readOnly = false;
-        return invalidApi("close");
-    }
-    const NativeFileHandle handle = _handle;
-    _handle = kInvalidNativeFileHandle;
-    _readOnly = false;
-    return bridgeError(_api.close(handle), "close");
+    return bridgeError(_port.close(), "close");
 }
 
 DbResult NativeDatabaseFile::getSize(uint64_t& outSize) {
     if (!isOpen()) return DbResult::error(DbStatus::NotOpen, "size: file is not open");
-    if (!_api.getSize) return invalidApi("size");
-    return bridgeError(_api.getSize(_handle, &outSize), "size");
+    return bridgeError(_port.getSize(outSize), "size");
 }
 
 bool NativeDatabaseFile::readAt(uint64_t offset, void* buffer, size_t length) {
-    return isOpen() && _api.readAt &&
-        _api.readAt(_handle, offset, buffer, length) ==
-            static_cast<int32_t>(NativeFileStatus::Ok);
+    return _port.readAt(offset, buffer, length);
 }
 
 bool NativeDatabaseFile::writeAt(uint64_t offset, const void* buffer, size_t length) {
-    return isOpen() && !_readOnly && _api.writeAt &&
-        _api.writeAt(_handle, offset, buffer, length) ==
-            static_cast<int32_t>(NativeFileStatus::Ok);
+    return _port.writeAt(offset, buffer, length);
 }
 
 bool NativeDatabaseFile::truncateTo(uint64_t size) {
-    return isOpen() && !_readOnly && _api.truncateTo &&
-        _api.truncateTo(_handle, size) == static_cast<int32_t>(NativeFileStatus::Ok);
+    return _port.truncateTo(size);
 }
 
 bool NativeDatabaseFile::flush() {
-    return isOpen() && _api.flush &&
-        _api.flush(_handle) == static_cast<int32_t>(NativeFileStatus::Ok);
+    return _port.flush();
 }
 
 std::unique_ptr<IDatabaseFile> NativeDatabaseFileSystem::createFile() {

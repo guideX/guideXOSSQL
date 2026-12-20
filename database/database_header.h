@@ -4,7 +4,9 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#ifndef GXOS_SQL_FREESTANDING
 #include <string>
+#endif
 
 #include "database_format.h"
 #include "database_result.h"
@@ -12,6 +14,7 @@
 namespace gxos {
 namespace db {
 
+#ifndef GXOS_SQL_FREESTANDING
 // Fills `out` (16 bytes) with a random RFC 4122 version-4 database identity.
 void generateDatabaseId(uint8_t out[16]);
 
@@ -20,6 +23,7 @@ std::string formatDatabaseId(const uint8_t id[16]);
 
 // Nanoseconds since the Unix epoch, or 0 if the platform clock is unavailable.
 uint64_t currentUnixTimeNanos();
+#endif
 
 struct DatabaseHeader {
     uint16_t formatMajor;

@@ -674,3 +674,9 @@ if(MSVC)
 else()
     target_compile_options(gxdb_cli PRIVATE -Wall -Wextra)
 endif()
+
+# Header codec parity test. The strict provider-only build is exercised by
+# tools/probe_sql_freestanding1_header.ps1.
+add_executable(database_freestanding_header_test tests/database_freestanding_header_test.cpp)
+target_link_libraries(database_freestanding_header_test PRIVATE gxos_database)
+add_test(NAME database_freestanding_header_test COMMAND database_freestanding_header_test)

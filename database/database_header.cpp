@@ -1,8 +1,10 @@
 #include "database_header.h"
 
+#include <string.h>
+#ifndef GXOS_SQL_FREESTANDING
 #include <chrono>
-#include <cstring>
 #include <random>
+#endif
 
 #include "database_checksum.h"
 #include "database_endian.h"
@@ -10,6 +12,7 @@
 namespace gxos {
 namespace db {
 
+#ifndef GXOS_SQL_FREESTANDING
 void generateDatabaseId(uint8_t out[16]) {
     std::random_device rd;
     uint64_t seed = (static_cast<uint64_t>(rd()) << 32) ^ static_cast<uint64_t>(rd());
@@ -50,6 +53,8 @@ uint64_t currentUnixTimeNanos() {
     return static_cast<uint64_t>(ns.count());
 }
 
+#endif
+
 DatabaseHeader::DatabaseHeader()
     : formatMajor(kFormatMajor),
       formatMinor(kFormatMinor),
@@ -60,7 +65,7 @@ DatabaseHeader::DatabaseHeader()
       flags(header_flags::None),
       headerSize(kHeaderSize),
       storedCrc32(0) {
-    std::memset(databaseId, 0, sizeof(databaseId));
+    ::memset(databaseId, 0, sizeof(databaseId));
 }
 
 DatabaseHeader DatabaseHeader::makeDefault(uint32_t pageSizeIn,
@@ -70,7 +75,7 @@ DatabaseHeader DatabaseHeader::makeDefault(uint32_t pageSizeIn,
     header.formatMajor = kFormatMajor;
     header.formatMinor = kFormatMinor;
     header.pageSize = pageSizeIn;
-    std::memcpy(header.databaseId, id, 16);
+    ::memcpy(header.databaseId, id, 16);
     header.creationTimeUnixNanos = creationTimeUnixNanosIn;
     header.pageCount = 2; // header page + bootstrap page
     header.rootPageId = kBootstrapPageId;
@@ -82,12 +87,12 @@ DatabaseHeader DatabaseHeader::makeDefault(uint32_t pageSizeIn,
 
 uint32_t DatabaseHeader::computeCrc() const {
     uint8_t scratch[kHeaderSize];
-    std::memset(scratch, 0, sizeof(scratch));
-    std::memcpy(scratch + header_offset::Magic, kFileMagic, 8);
+    ::memset(scratch, 0, sizeof(scratch));
+    ::memcpy(scratch + header_offset::Magic, kFileMagic, 8);
     storeLe16(scratch + header_offset::FormatMajor, formatMajor);
     storeLe16(scratch + header_offset::FormatMinor, formatMinor);
     storeLe32(scratch + header_offset::PageSize, pageSize);
-    std::memcpy(scratch + header_offset::DatabaseId, databaseId, 16);
+    ::memcpy(scratch + header_offset::DatabaseId, databaseId, 16);
     storeLe64(scratch + header_offset::CreationTime, creationTimeUnixNanos);
     storeLe64(scratch + header_offset::PageCount, pageCount);
     storeLe64(scratch + header_offset::RootPageId, rootPageId);
@@ -101,12 +106,12 @@ void DatabaseHeader::serialize(uint8_t* out) const {
     if (out == nullptr) {
         return;
     }
-    std::memset(out, 0, kHeaderSize);
-    std::memcpy(out + header_offset::Magic, kFileMagic, 8);
+    ::memset(out, 0, kHeaderSize);
+    ::memcpy(out + header_offset::Magic, kFileMagic, 8);
     storeLe16(out + header_offset::FormatMajor, formatMajor);
     storeLe16(out + header_offset::FormatMinor, formatMinor);
     storeLe32(out + header_offset::PageSize, pageSize);
-    std::memcpy(out + header_offset::DatabaseId, databaseId, 16);
+    ::memcpy(out + header_offset::DatabaseId, databaseId, 16);
     storeLe64(out + header_offset::CreationTime, creationTimeUnixNanos);
     storeLe64(out + header_offset::PageCount, pageCount);
     storeLe64(out + header_offset::RootPageId, rootPageId);
@@ -124,35 +129,47 @@ DbResult DatabaseHeader::parse(const uint8_t* bytes, size_t length,
         return DbResult::error(DbStatus::Truncated, "header shorter than kHeaderSize");
     }
 
-    if (std::memcmp(bytes + header_offset::Magic, kFileMagic, 8) != 0) {
+    if (::memcmp(bytes + header_offset::Magic, kFileMagic, 8) != 0) {
         return DbResult::error(DbStatus::NotDatabase, "file signature does not match GXDB");
     }
 
     const uint16_t major = loadLe16(bytes + header_offset::FormatMajor);
     const uint16_t minor = loadLe16(bytes + header_offset::FormatMinor);
     if (major != kFormatMajor) {
+#ifdef GXOS_SQL_FREESTANDING
+        return DbResult::error(DbStatus::UnsupportedVersion, "unsupported format major version");
+#else
         return DbResult::error(DbStatus::UnsupportedVersion,
                                "unsupported format major version " +
                                    std::to_string(static_cast<unsigned>(major)));
+#endif
     }
 
     const uint32_t pageSize = loadLe32(bytes + header_offset::PageSize);
     if (!isSupportedPageSize(pageSize)) {
+#ifdef GXOS_SQL_FREESTANDING
+        return DbResult::error(DbStatus::CorruptHeader, "invalid page size");
+#else
         return DbResult::error(DbStatus::CorruptHeader,
                                "invalid page size " + std::to_string(pageSize));
+#endif
     }
 
     const uint32_t headerSize = loadLe32(bytes + header_offset::HeaderSize);
     if (headerSize != kHeaderSize) {
+#ifdef GXOS_SQL_FREESTANDING
+        return DbResult::error(DbStatus::CorruptHeader, "unexpected header size");
+#else
         return DbResult::error(DbStatus::CorruptHeader,
                                "unexpected header size " + std::to_string(headerSize));
+#endif
     }
 
     DatabaseHeader candidate;
     candidate.formatMajor = major;
     candidate.formatMinor = minor;
     candidate.pageSize = pageSize;
-    std::memcpy(candidate.databaseId, bytes + header_offset::DatabaseId, 16);
+    ::memcpy(candidate.databaseId, bytes + header_offset::DatabaseId, 16);
     candidate.creationTimeUnixNanos = loadLe64(bytes + header_offset::CreationTime);
     candidate.pageCount = loadLe64(bytes + header_offset::PageCount);
     candidate.rootPageId = loadLe64(bytes + header_offset::RootPageId);

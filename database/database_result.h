@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 // guideXOS SQL -- Phase SQL1
 // Bounded, inspectable result/error type for the database storage engine.
 //
@@ -7,8 +8,10 @@
 // message. This keeps failure classes easy to branch on without growing a
 // large exception hierarchy.
 
+#ifndef GXOS_SQL_FREESTANDING
 #include <string>
 #include <utility>
+#endif
 
 namespace gxos {
 namespace db {
@@ -78,6 +81,32 @@ inline const char* dbStatusName(DbStatus status) {
 
 // A bounded result value. `message` is intended for diagnostics/logging, never
 // for control flow; branch on `status`.
+#ifdef GXOS_SQL_FREESTANDING
+// The provider-only profile owns a bounded copy of each diagnostic. No
+// allocation is needed to report an allocation or storage failure.
+class DbResult {
+public:
+    DbResult() : _status(DbStatus::Ok), _message{} {}
+    DbResult(DbStatus status, const char* message) : _status(status), _message{} {
+        if (message) {
+            size_t i = 0;
+            for (; i + 1 < sizeof(_message) && message[i]; ++i) _message[i] = message[i];
+            _message[i] = 0;
+        }
+    }
+    static DbResult ok() { return DbResult(); }
+    static DbResult error(DbStatus status, const char* message) {
+        return DbResult(status, message);
+    }
+    bool isOk() const { return _status == DbStatus::Ok; }
+    explicit operator bool() const { return isOk(); }
+    DbStatus status() const { return _status; }
+    const char* message() const { return _message; }
+private:
+    DbStatus _status;
+    char _message[96];
+};
+#else
 class DbResult {
 public:
     DbResult() : _status(DbStatus::Ok) {}
@@ -110,6 +139,7 @@ private:
     DbStatus _status;
     std::string _message;
 };
+#endif
 
 } // namespace db
 } // namespace gxos
