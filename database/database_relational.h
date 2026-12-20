@@ -260,6 +260,7 @@ private:
     bool _readOnly;
     bool _catalogDirty;
     bool _walNeedsRollback;
+    bool _walCommitUncertain;
     GxAllocator _walRecordAllocator;
     bool _hasWalRecordAllocator;
     GxAllocator _transactionPageAllocator;

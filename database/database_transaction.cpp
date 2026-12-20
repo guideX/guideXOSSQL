@@ -313,7 +313,10 @@ DbResult Transaction::commit() {
         // Before COMMIT, no pages were published. A partial transaction can
         // be removed by flushing prior commits and checkpointing. Once
         // COMMIT is attempted, its durable outcome may be uncertain.
-        if (wal.commitAttempted) _db._diagnostics.recoveryRequired = true;
+        if (wal.commitAttempted) {
+            _db._diagnostics.recoveryRequired = true;
+            _db._walCommitUncertain = true;
+        }
         else if (wal.began || result.status() == DbStatus::IoError)
             _db._walNeedsRollback = true;
         return DbResult::error(DbStatus::CommitFailed, result.message());

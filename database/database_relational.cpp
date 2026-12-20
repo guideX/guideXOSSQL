@@ -156,7 +156,8 @@ void DatabaseReadView::release() {
 Database::Database()
     : _operationMutex(), _activeReadViews(0), _file(), _buffer(), _wal(),
       _catalog(), _diagnostics(), _open(false),
-      _readOnly(false), _catalogDirty(false), _walNeedsRollback(false), _walRecordAllocator(),
+      _readOnly(false), _catalogDirty(false), _walNeedsRollback(false),
+      _walCommitUncertain(false), _walRecordAllocator(),
       _hasWalRecordAllocator(false), _transactionPageAllocator(),
       _hasTransactionPageAllocator(false), _activeTx(nullptr), _nextTxId(1),
       _transactionIdsExhausted(false), _dataEpoch(0), _schemaGeneration(1),
@@ -845,11 +846,13 @@ DbResult Database::close() {
             result = walClosed;
         }
     }
-    DbResult closed = _diagnostics.recoveryRequired
+    DbResult closed = _walCommitUncertain
         ? _file->abandonForRecovery() : _file->close();
     _file.reset();
     _open = false;
     _catalogDirty = false;
+    _walNeedsRollback = false;
+    _walCommitUncertain = false;
     if (!result.isOk()) return result;
     return closed;
 }
