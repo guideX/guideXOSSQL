@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "database_checksum.h"
+#include "database_wal_codec.h"
 #include "database_endian.h"
 #include "database_transaction.h"
 #include "portable/gx_allocator_hosted.h"
@@ -44,28 +45,9 @@ std::string walPathFor(const std::string& databasePath) {
 
 namespace {
 
-uint32_t computeHeaderCrc(const uint8_t* bytes) {
-    uint32_t crc = crc32Init();
-    crc = crc32Update(crc, bytes, wal_header_offset::HeaderCrc32);
-    const uint8_t zero[4] = {0, 0, 0, 0};
-    crc = crc32Update(crc, zero, sizeof(zero));
-    crc = crc32Update(crc, bytes + wal_header_offset::HeaderCrc32 + 4,
-                      kWalHeaderSize - (wal_header_offset::HeaderCrc32 + 4));
-    return crc32Final(crc);
-}
-
 void serializeWalHeader(uint8_t* out, uint32_t pageSize, const uint8_t dbId[16],
                         uint64_t generation, uint64_t lastTransactionId) {
-    std::memset(out, 0, kWalHeaderSize);
-    std::memcpy(out + wal_header_offset::Magic, kWalMagic, 8);
-    storeLe16(out + wal_header_offset::FormatVersion, kWalFormatVersion);
-    storeLe16(out + wal_header_offset::HeaderSize, static_cast<uint16_t>(kWalHeaderSize));
-    storeLe32(out + wal_header_offset::PageSize, pageSize);
-    std::memcpy(out + wal_header_offset::DatabaseId, dbId, 16);
-    storeLe64(out + wal_header_offset::Generation, generation);
-    storeLe64(out + wal_header_offset::LastTransactionId, lastTransactionId);
-    storeLe32(out + wal_header_offset::Flags, 0);
-    storeLe32(out + wal_header_offset::HeaderCrc32, computeHeaderCrc(out));
+    encodeSqlWalHeader(out, pageSize, dbId, generation, lastTransactionId);
 }
 
 bool readWalBytes(void* context, uint64_t offset, uint8_t* buffer,
@@ -527,35 +509,15 @@ DbResult WriteAheadLog::scan(WalState& outState,
         outMessage = "failed to read WAL header";
         return DbResult::error(DbStatus::IoError, outMessage);
     }
-    if (std::memcmp(header + wal_header_offset::Magic, kWalMagic, 8) != 0) {
-        outState = WalState::Corrupt;
-        outMessage = "WAL signature mismatch";
-        return DbResult::error(DbStatus::WalCorrupt, outMessage);
+    DbResult headerResult = decodeSqlWalHeader(header, _pageSize, _databaseId,
+                                               _generation, _lastTransactionId);
+    if (!headerResult.isOk()) {
+        outState = headerResult.status() == DbStatus::WalDatabaseMismatch ? WalState::Foreign
+                 : headerResult.status() == DbStatus::WalUnsupportedVersion ? WalState::UnsupportedVersion
+                 : WalState::Corrupt;
+        outMessage = headerResult.message();
+        return headerResult;
     }
-    const uint16_t version = loadLe16(header + wal_header_offset::FormatVersion);
-    if (version != kWalFormatVersion) {
-        outState = WalState::UnsupportedVersion;
-        outMessage = "unsupported WAL format version";
-        return DbResult::error(DbStatus::WalUnsupportedVersion, outMessage);
-    }
-    const uint32_t pageSize = loadLe32(header + wal_header_offset::PageSize);
-    if (pageSize != _pageSize) {
-        outState = WalState::Foreign;
-        outMessage = "WAL page size does not match database";
-        return DbResult::error(DbStatus::WalDatabaseMismatch, outMessage);
-    }
-    if (std::memcmp(header + wal_header_offset::DatabaseId, _databaseId, 16) != 0) {
-        outState = WalState::Foreign;
-        outMessage = "WAL database identity does not match database";
-        return DbResult::error(DbStatus::WalDatabaseMismatch, outMessage);
-    }
-    if (loadLe32(header + wal_header_offset::HeaderCrc32) != computeHeaderCrc(header)) {
-        outState = WalState::Corrupt;
-        outMessage = "WAL header checksum mismatch";
-        return DbResult::error(DbStatus::WalCorrupt, outMessage);
-    }
-    _generation = loadLe64(header + wal_header_offset::Generation);
-    _lastTransactionId = loadLe64(header + wal_header_offset::LastTransactionId);
 
     static_assert(GX_WAL_SCAN_PREFIX_SIZE == kWalRecordPrefixSize,
                   "portable WAL scanner prefix must match SQL3 framing");

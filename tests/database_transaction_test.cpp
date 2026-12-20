@@ -159,6 +159,7 @@ struct BudgetState {
     bool failRemove;
     bool failClose;
     bool freezeAfterCommitSync;
+    bool failCommitSync;
     uint32_t removeCalls;
     uint64_t durableCommitOffset;
     std::vector<uint64_t> boundaries;
@@ -166,7 +167,7 @@ struct BudgetState {
     BudgetState()
         : budget(UINT64_MAX), written(0), exhausted(false), recording(false),
           pendingCommitRecord(false), failSize(false), failLookup(false),
-          failRemove(false), failClose(false), freezeAfterCommitSync(false),
+          failRemove(false), failClose(false), freezeAfterCommitSync(false), failCommitSync(false),
           removeCalls(0),
           durableCommitOffset(UINT64_MAX) {}
 
@@ -237,6 +238,7 @@ public:
             if (_state->freezeAfterCommitSync) {
                 _state->budget = _state->written;
             }
+            if (_state->failCommitSync) return false;
         }
         return true;
     }
@@ -2453,6 +2455,31 @@ void testDeterministicStress() {
     removeFile(path);
 }
 
+void testUncertainCommitSync() {
+    const std::string path = uniquePath("uncertainsync");
+    buildBase(path, "T", 1);
+    std::shared_ptr<BudgetState> state(new BudgetState());
+    BudgetFileSystem fs(state);
+    std::unique_ptr<Database> db;
+    CHECK_STATUS(Database::open(path, DatabaseOpenOptions(), db, &fs), DbStatus::Ok);
+    if (db) {
+        std::unique_ptr<Transaction> tx;
+        CHECK_STATUS(db->beginTransaction(tx), DbStatus::Ok);
+        std::unique_ptr<Table> table;
+        if (tx) CHECK_STATUS(tx->openTable("T", table), DbStatus::Ok);
+        if (table) CHECK_STATUS(table->insert(makeRow(1)), DbStatus::Ok);
+        state->failCommitSync = true;
+        if (tx) CHECK_STATUS(tx->commit(), DbStatus::CommitFailed);
+        CHECK(db->diagnostics().recoveryRequired);
+        tx.reset();
+        CHECK_STATUS(db->beginTransaction(tx), DbStatus::RecoveryRequired);
+        CHECK_STATUS(db->close(), DbStatus::RecoveryRequired);
+        db.reset();
+    }
+    CHECK(verifySequential(path, "T", 2));
+    removeFile(walPath(path)); removeFile(path);
+}
+
 } // namespace
 
 int main() {
@@ -2489,6 +2516,7 @@ int main() {
     testCatalogGrowthCrashMatrix();
     testCrashDuringRedo();
     testDurableCommitCachePublicationIoFailure();
+    testUncertainCommitSync();
     testCrashDuringCheckpoint();
     testRecoveryIdempotence();
     testReadOnlyRecoveryRequired();

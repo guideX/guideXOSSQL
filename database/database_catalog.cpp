@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "database_endian.h"
+#include "database_record_codec.h"
 #include "database_format.h"
 #include "database_utf8.h"
 
@@ -1053,11 +1054,8 @@ void Catalog::serializeColumnRecord(const ColumnDefinition& col,
                                     std::vector<uint8_t>& out, bool v4) const {
     const size_t base = out.size();
     out.resize(base + 16);
-    storeLe32(out.data() + base + 0, col.ordinal);
-    storeLe16(out.data() + base + 4, static_cast<uint16_t>(col.type));
-    storeLe16(out.data() + base + 6, col.nullable ? 1u : 0u);
-    storeLe32(out.data() + base + 8, 0); // flags
-    storeLe32(out.data() + base + 12, static_cast<uint32_t>(col.name.size()));
+    encodeColumnPrefix(out.data() + base, col.ordinal, static_cast<uint16_t>(col.type),
+                       col.nullable, static_cast<uint32_t>(col.name.size()));
     out.insert(out.end(), col.name.begin(), col.name.end());
 
     // SQL8: serialize DEFAULT metadata only in the v4 catalog layout.
@@ -1122,14 +1120,9 @@ void Catalog::serializeTableRecord(const TableRecord& rec, std::vector<uint8_t>&
                                    bool v4) const {
     const size_t base = out.size();
     out.resize(base + 40);
-    storeLe32(out.data() + base + 0, rec.tableId);
-    storeLe32(out.data() + base + 4, rec.schemaVersion);
-    storeLe32(out.data() + base + 8, static_cast<uint32_t>(rec.columns.size()));
-    storeLe64(out.data() + base + 12, rec.firstHeapPageId);
-    storeLe32(out.data() + base + 20, rec.heapPageCount);
-    storeLe64(out.data() + base + 24, rec.rowCount);
-    storeLe32(out.data() + base + 32, 0); // flags
-    storeLe32(out.data() + base + 36, static_cast<uint32_t>(rec.name.size()));
+    encodeTablePrefix(out.data() + base, rec.tableId, rec.schemaVersion,
+                      static_cast<uint32_t>(rec.columns.size()), rec.firstHeapPageId,
+                      rec.heapPageCount, rec.rowCount, static_cast<uint32_t>(rec.name.size()));
     out.insert(out.end(), rec.name.begin(), rec.name.end());
     for (size_t i = 0; i < rec.columns.size(); ++i) {
         serializeColumnRecord(rec.columns[i], out, v4);

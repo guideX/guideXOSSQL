@@ -259,6 +259,7 @@ private:
     bool _open;
     bool _readOnly;
     bool _catalogDirty;
+    bool _walNeedsRollback;
     GxAllocator _walRecordAllocator;
     bool _hasWalRecordAllocator;
     GxAllocator _transactionPageAllocator;

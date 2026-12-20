@@ -156,7 +156,7 @@ void DatabaseReadView::release() {
 Database::Database()
     : _operationMutex(), _activeReadViews(0), _file(), _buffer(), _wal(),
       _catalog(), _diagnostics(), _open(false),
-      _readOnly(false), _catalogDirty(false), _walRecordAllocator(),
+      _readOnly(false), _catalogDirty(false), _walNeedsRollback(false), _walRecordAllocator(),
       _hasWalRecordAllocator(false), _transactionPageAllocator(),
       _hasTransactionPageAllocator(false), _activeTx(nullptr), _nextTxId(1),
       _transactionIdsExhausted(false), _dataEpoch(0), _schemaGeneration(1),
@@ -351,6 +351,10 @@ DbResult Database::ensureWriteAllowed() const {
         return DbResult::error(
             DbStatus::Internal,
             "database publication cannot reenter an active read view");
+    }
+    if (_diagnostics.recoveryRequired) {
+        return DbResult::error(DbStatus::RecoveryRequired,
+                               "retained WAL must be recovered before writing");
     }
     return DbResult::ok();
 }
@@ -816,7 +820,7 @@ DbResult Database::open(const std::string& path, const DatabaseOpenOptions& opti
 DbResult Database::close() {
     std::lock_guard<std::recursive_mutex> operationGuard(_operationMutex);
     DbResult allowed = ensureWriteAllowed();
-    if (!allowed.isOk()) return allowed;
+    if (!allowed.isOk() && allowed.status() != DbStatus::RecoveryRequired) return allowed;
     if (!_open) {
         return DbResult::ok();
     }
@@ -828,7 +832,9 @@ DbResult Database::close() {
             _activeTx = nullptr;
             tx->rollback();
         }
-        result = flush();
+        result = _diagnostics.recoveryRequired
+            ? DbResult::error(DbStatus::RecoveryRequired, "WAL retained for recovery")
+            : flush();
     }
     _activeTx = nullptr;
     _buffer.reset();
@@ -839,7 +845,8 @@ DbResult Database::close() {
             result = walClosed;
         }
     }
-    DbResult closed = _file->close();
+    DbResult closed = _diagnostics.recoveryRequired
+        ? _file->abandonForRecovery() : _file->close();
     _file.reset();
     _open = false;
     _catalogDirty = false;
@@ -871,7 +878,7 @@ DbResult Database::flush() {
         return result;
     }
     if (_wal && _wal->isOpen() &&
-        (_diagnostics.walState != WalState::Clean ||
+        (_walNeedsRollback || _diagnostics.walState != WalState::Clean ||
          _wal->bytesSinceCheckpoint() != 0)) {
         result = _wal->checkpoint();
         if (!result.isOk()) {
@@ -880,6 +887,7 @@ DbResult Database::flush() {
         _diagnostics.walState = WalState::Clean;
     }
     _diagnostics.recoveryRequired = false;
+    _walNeedsRollback = false;
     _catalogDirty = false;
     refreshDiagnostics();
     return DbResult::ok();
@@ -895,6 +903,10 @@ DbResult Database::beginTransaction(std::unique_ptr<Transaction>& out) {
     }
     if (_readOnly) {
         return DbResult::error(DbStatus::ReadOnly, "database opened read-only");
+    }
+    if (_walNeedsRollback) {
+        return DbResult::error(DbStatus::RecoveryRequired,
+                               "incomplete WAL must be checkpointed before another transaction");
     }
     if (_activeTx != nullptr) {
         return DbResult::error(DbStatus::TransactionAlreadyActive,

@@ -11,6 +11,7 @@
 #include "database_format.h"
 #include "database_index.h"
 #include "database_page.h"
+#include "database_record_codec.h"
 #include "database_transaction.h"
 #include "portable/gx_heap_page_builder.h"
 
@@ -31,16 +32,6 @@ uint32_t fixedTypeSize(DbType type) {
 
 bool isFixedType(DbType type) {
     return fixedTypeSize(type) != 0;
-}
-
-uint32_t variableSize(const DbValue& value) {
-    if (value.type() == DbType::Text) {
-        return static_cast<uint32_t>(value.textValue().size());
-    }
-    if (value.type() == DbType::Blob) {
-        return static_cast<uint32_t>(value.blobValue().size());
-    }
-    return 0;
 }
 
 struct HeapPageInfo {
@@ -157,98 +148,36 @@ bool readSlot(const std::vector<uint8_t>& payload, uint32_t index, uint32_t capa
 
 DbResult encodeRow(const std::vector<ColumnDefinition>& columns,
                    const std::vector<DbValue>& values, std::vector<uint8_t>& out) {
-    const uint32_t columnCount = static_cast<uint32_t>(columns.size());
-    const uint32_t bitmapSize = (columnCount + 7u) / 8u;
-
-    uint32_t fixedSize = 0;
-    uint32_t varCount = 0;
-    uint64_t varBytes = 0;
-    for (uint32_t i = 0; i < columnCount; ++i) {
-        if (values[i].isNull()) {
-            continue;
-        }
-        if (isFixedType(columns[i].type)) {
-            fixedSize += fixedTypeSize(columns[i].type);
-        } else {
-            ++varCount;
-            varBytes += variableSize(values[i]);
-        }
-    }
-
-    const uint64_t rowLength = 8ull + bitmapSize + fixedSize + 4ull * varCount + varBytes;
-    if (rowLength > kMaxRowBytes) {
-        return DbResult::error(DbStatus::InvalidArgument, "encoded row exceeds maximum row size");
-    }
-
-    out.assign(static_cast<size_t>(rowLength), 0);
-    storeLe32(out.data() + 0, static_cast<uint32_t>(rowLength));
-    storeLe16(out.data() + 4, static_cast<uint16_t>(columnCount));
-    storeLe16(out.data() + 6, 0); // flags
-
-    for (uint32_t i = 0; i < columnCount; ++i) {
-        if (values[i].isNull()) {
-            out[8u + i / 8u] |= static_cast<uint8_t>(1u << (i % 8u));
-        }
-    }
-
-    size_t fixedOffset = 8ull + bitmapSize;
-    for (uint32_t i = 0; i < columnCount; ++i) {
-        if (values[i].isNull() || !isFixedType(columns[i].type)) {
-            continue;
-        }
+    if (columns.size() != values.size() || columns.size() > kMaxColumnsPerTable)
+        return DbResult::error(DbStatus::InvalidArgument, "invalid row field count");
+    SqlRowField fields[kMaxColumnsPerTable] = {};
+    for (size_t i = 0; i < columns.size(); ++i) {
+        SqlRowField& f = fields[i];
         const DbValue& v = values[i];
+        f.type = static_cast<uint16_t>(columns[i].type);
+        f.isNull = v.isNull();
+        if (f.isNull) continue;
         switch (columns[i].type) {
-        case DbType::Boolean:
-            out[fixedOffset] = v.booleanValue() ? 1u : 0u;
-            fixedOffset += 1;
-            break;
-        case DbType::Int32:
-            storeLe32(out.data() + fixedOffset, static_cast<uint32_t>(v.int32Value()));
-            fixedOffset += 4;
-            break;
-        case DbType::Int64:
-            storeLe64(out.data() + fixedOffset, static_cast<uint64_t>(v.int64Value()));
-            fixedOffset += 8;
-            break;
+        case DbType::Boolean: f.bits = v.booleanValue() ? 1 : 0; break;
+        case DbType::Int32: f.bits = static_cast<uint32_t>(v.int32Value()); break;
+        case DbType::Int64: f.bits = static_cast<uint64_t>(v.int64Value()); break;
         case DbType::Float64: {
-            double d = v.float64Value();
-            uint64_t bits = 0;
-            std::memcpy(&bits, &d, sizeof(bits));
-            storeLe64(out.data() + fixedOffset, bits);
-            fixedOffset += 8;
-            break;
+            const double d = v.float64Value();
+            std::memcpy(&f.bits, &d, sizeof(f.bits)); break;
         }
-        default:
-            return DbResult::error(DbStatus::Internal, "unexpected fixed type in encode");
-        }
-    }
-
-    size_t varOffset = fixedOffset;
-    for (uint32_t i = 0; i < columnCount; ++i) {
-        if (values[i].isNull() || isFixedType(columns[i].type)) {
-            continue;
-        }
-        const uint32_t len = variableSize(values[i]);
-        storeLe32(out.data() + varOffset, len);
-        varOffset += 4;
-    }
-    for (uint32_t i = 0; i < columnCount; ++i) {
-        if (values[i].isNull() || isFixedType(columns[i].type)) {
-            continue;
-        }
-        if (values[i].type() == DbType::Text) {
-            const std::string& s = values[i].textValue();
-            std::memcpy(out.data() + varOffset, s.data(), s.size());
-            varOffset += s.size();
-        } else {
-            const std::vector<uint8_t>& b = values[i].blobValue();
-            if (!b.empty()) {
-                std::memcpy(out.data() + varOffset, b.data(), b.size());
-                varOffset += b.size();
-            }
+        case DbType::Text:
+            f.bytes = reinterpret_cast<const uint8_t*>(v.textValue().data());
+            f.length = v.textValue().size(); break;
+        case DbType::Blob:
+            f.bytes = v.blobValue().data(); f.length = v.blobValue().size(); break;
+        default: return DbResult::error(DbStatus::InvalidArgument, "invalid row type");
         }
     }
-    return DbResult::ok();
+    size_t length = 0;
+    DbResult r = encodeSqlRow(fields, columns.size(), nullptr, 0, length);
+    if (!r.isOk()) return r;
+    out.resize(length);
+    return encodeSqlRow(fields, columns.size(), out.data(), out.size(), length);
 }
 
 DbResult validateRowValues(const std::vector<ColumnDefinition>& cols,

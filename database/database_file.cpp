@@ -404,6 +404,15 @@ DbResult DatabaseFile::close() {
     return result.isOk() ? closeResult : result;
 }
 
+DbResult DatabaseFile::abandonForRecovery() {
+    if (!_open) return DbResult::ok();
+    DbResult result = _file ? _file->close() : DbResult::ok();
+    _open = false;
+    _headerDirty = false;
+    _readOnly = false;
+    return result;
+}
+
 DbResult DatabaseFile::readPage(uint64_t pageId, DatabasePage& out) {
     _lastError = DbResult::ok();
     if (!_open) {

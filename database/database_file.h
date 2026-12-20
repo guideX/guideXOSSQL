@@ -107,6 +107,9 @@ public:
     // Flushes any pending header update and closes the file. Returns the flush
     // result when a write-back was attempted.
     DbResult close();
+    // Release the handle without writing a dirty header after an uncertain
+    // publication. The retained WAL must be recovered before further use.
+    DbResult abandonForRecovery();
     bool isOpen() const { return _open; }
     bool isReadOnly() const override { return _readOnly; }
 

@@ -44,7 +44,9 @@ enum class DbStatus : int {
     RollbackFailed,
     // ---- Phase SQL8: foreign keys and schema lifecycle -------------------
     ForeignKeyViolation,
-    DependencyExists
+    DependencyExists,
+    UnsupportedOperation,
+    Busy
 };
 
 inline const char* dbStatusName(DbStatus status) {
@@ -75,6 +77,8 @@ inline const char* dbStatusName(DbStatus status) {
     case DbStatus::RollbackFailed: return "RollbackFailed";
     case DbStatus::ForeignKeyViolation: return "ForeignKeyViolation";
     case DbStatus::DependencyExists: return "DependencyExists";
+    case DbStatus::UnsupportedOperation: return "UnsupportedOperation";
+    case DbStatus::Busy: return "Busy";
     }
     return "Unknown";
 }

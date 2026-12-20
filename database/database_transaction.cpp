@@ -1,4 +1,5 @@
 #include "database_transaction.h"
+#include "database_commit_order.h"
 
 #include "database_heap.h"
 #include "database_relational.h"
@@ -12,6 +13,25 @@ namespace gxos {
 namespace db {
 
 namespace {
+
+class HostedCommitWriter : public CommitWalWriter {
+public:
+    explicit HostedCommitWriter(WriteAheadLog& wal)
+        : began(false), commitAttempted(false), _wal(wal) {}
+    DbResult begin(uint64_t id) override {
+        DbResult r = _wal.appendBegin(id); began = r.isOk(); return r;
+    }
+    DbResult page(uint64_t id, uint64_t pageId, const uint8_t* image,
+                  size_t size) override { return _wal.appendPageImageImage(id, pageId, image, size); }
+    DbResult header(uint64_t id, const DatabaseHeader& image) override {
+        return _wal.appendHeaderImage(id, image);
+    }
+    DbResult commit(uint64_t id) override { commitAttempted = true; return _wal.appendCommit(id); }
+    DbResult sync() override { return _wal.sync(); }
+    bool began, commitAttempted;
+private:
+    WriteAheadLog& _wal;
+};
 
 void incrementSaturated(uint64_t* value) {
     if (*value != UINT64_MAX) ++*value;
@@ -283,54 +303,19 @@ DbResult Transaction::commit() {
         }
     }
 
-    WriteAheadLog& wal = _db.wal();
-
-    // 2. BEGIN.
-    DbResult result = wal.appendBegin(_id);
+    HostedCommitWriter wal(_db.wal());
+    DatabaseHeader image = _db.file().header();
+    image.pageCount = _nextPageId;
+    DbResult result = writeCommitWal(wal, _id, _pageOverlay,
+                                     headerChanged() ? &image : nullptr, pageSize());
     if (!result.isOk()) {
         rollback();
-        return DbResult::error(DbStatus::CommitFailed, result.message());
-    }
-
-    // 3. PAGE_IMAGE records.
-    for (size_t i = 0; i < gxTransactionPageOverlayCount(&_pageOverlay); ++i) {
-        const GxTransactionPageEntry* entry =
-            gxTransactionPageOverlayAt(&_pageOverlay, i);
-        if (!entry || !entry->image) {
-            rollback();
-            return DbResult::error(DbStatus::Internal,
-                                   "transaction page owner is incomplete");
-        }
-        result = wal.appendPageImageImage(_id, entry->pageId, entry->image,
-                                         pageSize());
-        if (!result.isOk()) {
-            rollback();
-            return DbResult::error(DbStatus::CommitFailed, result.message());
-        }
-    }
-
-    // 4. DB_HEADER record when the page count changed.
-    if (headerChanged()) {
-        DatabaseHeader image = _db.file().header();
-        image.pageCount = _nextPageId;
-        result = wal.appendHeaderImage(_id, image);
-        if (!result.isOk()) {
-            rollback();
-            return DbResult::error(DbStatus::CommitFailed, result.message());
-        }
-    }
-
-    // 5. COMMIT.
-    result = wal.appendCommit(_id);
-    if (!result.isOk()) {
-        rollback();
-        return DbResult::error(DbStatus::CommitFailed, result.message());
-    }
-
-    // 6. Durability point.
-    result = wal.sync();
-    if (!result.isOk()) {
-        rollback();
+        // Before COMMIT, no pages were published. A partial transaction can
+        // be removed by flushing prior commits and checkpointing. Once
+        // COMMIT is attempted, its durable outcome may be uncertain.
+        if (wal.commitAttempted) _db._diagnostics.recoveryRequired = true;
+        else if (wal.began || result.status() == DbStatus::IoError)
+            _db._walNeedsRollback = true;
         return DbResult::error(DbStatus::CommitFailed, result.message());
     }
 
@@ -432,7 +417,7 @@ void Transaction::releaseStatement(const TransactionSavepoint&) {}
 DbResult Transaction::rollback() {
     std::lock_guard<std::recursive_mutex> operationGuard(_db._operationMutex);
     DbResult allowed = _db.ensureWriteAllowed();
-    if (!allowed.isOk()) return allowed;
+    if (!allowed.isOk() && allowed.status() != DbStatus::RecoveryRequired) return allowed;
     if (!_active) {
         return DbResult::error(DbStatus::NoActiveTransaction, "transaction is not active");
     }

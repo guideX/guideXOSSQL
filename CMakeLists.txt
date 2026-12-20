@@ -9,6 +9,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(gxos_database STATIC
+    database/database_wal_codec.cpp
+    database/database_record_codec.cpp
+    database/database_writable_catalog.cpp
+    database/database_writable.cpp
     database/database_format.cpp
     database/database_checksum.cpp
     database/database_io.cpp
@@ -56,6 +60,10 @@ add_library(gxos_database STATIC
 )
 target_include_directories(gxos_database PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/database")
 target_link_libraries(gxos_database PUBLIC Threads::Threads)
+
+# Used by the strict profile's cross-process compatibility qualification.
+add_executable(sql_writable_interop_hosted tests/sql_writable_interop_hosted.cpp)
+target_link_libraries(sql_writable_interop_hosted PRIVATE gxos_database)
 
 if(MSVC)
     target_compile_options(gxos_database PRIVATE /W4)
